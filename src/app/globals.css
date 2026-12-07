@@ -1,26 +1,216 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Design tokens ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f5f8fd;
+  --surface: #ffffff;
+  --surface-2: #ebf1fa;
+  --fg: #0b1730;
+  --muted: #55627a;
+  --line: #dfe6f1;
+  --brand: #0a63d4;
+  --brand-2: #0ea5e9;
+  --accent: #ea580c;
+  --accent-2: #f59e0b;
+  --navy: #0e264d;
+  --glow: 10 99 212;
+  --glow-accent: 249 115 22;
+  --grid: rgba(14, 38, 77, 0.06);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #050b18;
+  --surface: #0b1426;
+  --surface-2: #111c33;
+  --fg: #e8eef8;
+  --muted: #93a2bb;
+  --line: #1c2a45;
+  --brand: #4d8df7;
+  --brand-2: #38bdf8;
+  --accent: #fb923c;
+  --accent-2: #fbbf24;
+  --navy: #0e264d;
+  --glow: 77 141 247;
+  --glow-accent: 251 146 60;
+  --grid: rgba(148, 178, 230, 0.07);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-navy: var(--navy);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-jakarta);
+
+  --animate-blob: blob 18s ease-in-out infinite;
+  --animate-spin-slow: orbit 40s linear infinite;
+  --animate-spin-rev: orbit-rev 60s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-gradient: gradient 8s ease infinite;
+  --animate-grid: grid-pan 20s linear infinite;
+  --animate-shine: shine 3.5s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+  --animate-travel: travel 4s linear infinite;
+  --animate-border: border-spin 6s linear infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(40px, -60px) scale(1.12); }
+  66% { transform: translate(-30px, 30px) scale(0.92); }
 }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@keyframes orbit-rev { to { transform: rotate(-360deg); } }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes grid-pan {
+  from { background-position: 0 0; }
+  to { background-position: 48px 48px; }
+}
+@keyframes shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(220%) skewX(-20deg); }
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.7; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes dash-flow { to { stroke-dashoffset: -20; } }
+@keyframes scan { from { top: -4rem; } to { top: 100%; } }
+@keyframes travel {
+  from { left: 0%; }
+  to { left: 100%; }
+}
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes border-spin { to { --angle: 360deg; } }
 
+/* ---------- Base ---------- */
+html { scroll-behavior: smooth; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+::selection { background: color-mix(in oklab, var(--brand) 30%, transparent); }
+
+[id] { scroll-margin-top: 8.5rem; }
+
+/* ---------- Utilities ---------- */
+@utility container-x {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 640px) { padding-inline: 1.5rem; }
+  @media (width >= 1024px) { padding-inline: 2rem; }
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(100deg, var(--brand), var(--brand-2) 50%, var(--brand));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient 8s ease infinite;
+}
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(110deg, var(--brand), var(--brand-2) 50%, var(--brand));
+  background-size: 200% 200%;
+}
+
+@utility bg-accent-gradient {
+  background-image: linear-gradient(110deg, var(--accent), var(--accent-2) 50%, var(--accent));
+  background-size: 200% 200%;
+}
+
+@utility text-accent-gradient {
+  background-image: linear-gradient(100deg, var(--accent), var(--accent-2) 50%, var(--accent));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient 8s ease infinite;
+}
+
+@utility grid-bg {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@utility glass {
+  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in oklab, var(--line) 85%, transparent);
+}
+
+/* Rotating gradient border, shown on hover */
+@utility spin-border {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from var(--angle), transparent 0 60%, var(--brand-2), var(--brand), var(--accent), transparent 95%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    animation: border-spin 4s linear infinite;
+    z-index: -1;
+  }
+  &:hover::before { opacity: 1; }
+}
+
+@utility mask-fade-x {
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+@utility mask-radial {
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
