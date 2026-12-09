@@ -18,7 +18,8 @@ import {
   Sparkles,
   Wifi,
 } from "lucide-react";
-import { LogoMark } from "../logo";
+import { BrandMark } from "../branding";
+import { usePortal } from "./portal-context";
 
 type Orb = { icon: React.ElementType; label: string; a: number; hot?: boolean };
 
@@ -131,6 +132,7 @@ function Ring({ inset, duration, reverse, items }: (typeof rings)[number]) {
 
 /** The website's orbiting-domains visual, reused for the portal's auth screens. */
 export function Orbit() {
+  const portal = usePortal();
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const rx = useSpring(useTransform(my, [-0.5, 0.5], [10, -10]), { stiffness: 110, damping: 18 });
@@ -168,7 +170,7 @@ export function Orbit() {
               }}
             />
             <div className="relative grid size-full place-items-center rounded-full bg-surface shadow-[0_20px_60px_-15px_rgb(var(--glow)/0.7)]">
-              <LogoMark className="size-16 sm:size-20" />
+              <BrandMark branding={portal?.branding} className="size-16 sm:size-20" />
             </div>
           </div>
         </div>

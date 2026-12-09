@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { authApi, type User } from "@/lib/auth-api";
+import { authApi, type SessionInfo } from "@/lib/auth-api";
 import { LogoMark } from "../logo";
+import { applyBranding } from "../branding";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { SessionContext } from "./session";
@@ -15,14 +16,17 @@ const KEY = "ee_sidebar_collapsed";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<SessionInfo | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     authApi
       .me()
-      .then((r) => setUser(r.user))
+      .then((s) => {
+        if (s.needsOrgSelection) router.replace("/select-org");
+        else setSession(s);
+      })
       .catch(() => router.replace("/login"));
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -40,6 +44,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
+  // theme colour, favicon, and the last organization (so the sign-in screen can show its branding next time)
+  useEffect(() => {
+    if (!session) return;
+    applyBranding(session.branding, session.user.themeColor);
+    try {
+      if (session.activeOrg) localStorage.setItem("ee_org_slug", session.activeOrg.slug);
+      else localStorage.removeItem("ee_org_slug");
+    } catch {}
+  }, [session]);
+
+  const refresh = useCallback(async () => {
+    setSession(await authApi.me());
+  }, []);
+  const switchOrg = useCallback(
+    async (orgId: string) => {
+      setSession(await authApi.switchOrg(orgId));
+      router.push("/dashboard");
+    },
+    [router],
+  );
+
   const toggle = () =>
     setCollapsed((c) => {
       try {
@@ -48,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return !c;
     });
 
-  if (!user)
+  if (!session)
     return (
       <div className="grid min-h-dvh place-items-center">
         <div className="flex flex-col items-center gap-4">
@@ -62,7 +87,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
 
   return (
-    <SessionContext.Provider value={user}>
+    <SessionContext.Provider value={{ session, refresh, switchOrg, setSession }}>
       <div className="flex min-h-dvh">
         <Sidebar collapsed={collapsed} onToggle={toggle} mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col">

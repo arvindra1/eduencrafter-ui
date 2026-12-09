@@ -8,7 +8,6 @@ import { AuthHeading } from "@/components/auth/auth-shell";
 import { FormError, Input, OtpInput, PasswordStrength, PrimaryButton, passwordChecks } from "@/components/auth/fields";
 import { ApiError, authApi } from "@/lib/auth-api";
 import { isEmail, isPhone, normalizeId } from "@/lib/otp-context";
-import { config } from "@/lib/config";
 
 type Step = "id" | "code" | "password" | "done";
 
@@ -97,7 +96,7 @@ export function ForgotForm() {
                 e.preventDefault();
                 run(async () => {
                   const r = await authApi.verifyOtp(normalizeId(identifier), code, "reset");
-                  setToken(r.resetToken ?? "");
+                  setToken("resetToken" in r ? r.resetToken : "");
                   setStep("password");
                 });
               }}
@@ -156,7 +155,6 @@ export function ForgotForm() {
         )}
       </AnimatePresence>
 
-      {config.mockAuth && step === "code" && <p className="mt-6 text-center text-xs text-muted">Demo mode: use code <b className="text-fg">123456</b>.</p>}
     </div>
   );
 }

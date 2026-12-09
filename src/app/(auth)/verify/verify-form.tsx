@@ -7,9 +7,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2, MailCheck, RotateCw, ShieldCheck } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { FormError, OtpInput, PrimaryButton } from "@/components/auth/fields";
-import { ApiError, authApi } from "@/lib/auth-api";
+import { ApiError, authApi, isSession, nextStepFor } from "@/lib/auth-api";
 import { otpContext, type OtpContext } from "@/lib/otp-context";
-import { config } from "@/lib/config";
 
 export function VerifyForm() {
   const router = useRouter();
@@ -44,10 +43,17 @@ export function VerifyForm() {
     setError("");
     setLoading(true);
     try {
-      await authApi.verifyOtp(ctx.identifier, value, ctx.purpose);
+      const res = await authApi.verifyOtp(ctx.identifier, value, ctx.purpose);
+      if ("passwordChangeRequired" in res && res.passwordChangeRequired) {
+        // first login with an admin-issued password: set a personal one before entering
+        otpContext.set({ ...ctx, resetToken: res.resetToken });
+        router.push("/set-password");
+        return;
+      }
       setDone(true);
       otpContext.clear();
-      setTimeout(() => router.push(ctx.next ?? "/dashboard"), 1400);
+      const next = isSession(res) ? nextStepFor(res) : "/dashboard";
+      setTimeout(() => router.push(next), 1400);
     } catch (e) {
       setError((e as ApiError).message);
       setCode("");
@@ -159,7 +165,6 @@ export function VerifyForm() {
             )}
           </AnimatePresence>
 
-          {config.mockAuth && <p className="mt-6 text-center text-xs text-muted">Demo mode: use code <b className="text-fg">123456</b>.</p>}
         </motion.div>
       )}
     </AnimatePresence>

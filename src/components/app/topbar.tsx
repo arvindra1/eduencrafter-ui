@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, ChevronDown, ChevronsRight, Globe, LogOut, Menu, Search, Settings, User as UserIcon } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronsRight, Globe, LogOut, Menu, Search, Settings, User as UserIcon } from "lucide-react";
 import { ThemeToggle } from "../theme-toggle";
 import { allNavItems } from "@/lib/nav";
 import { authApi } from "@/lib/auth-api";
 import { config } from "@/lib/config";
-import { initials, useUser } from "./session";
+import { THEME_COLORS } from "../branding";
+import { initials, useSession, useUser } from "./session";
+import { OrgSwitcher } from "./org-switcher";
 
 // NOTE: sample notifications until the notifications service exists.
 const notifications = [
@@ -59,7 +61,8 @@ export function Topbar({ collapsed, onExpand, onOpenMobile }: { collapsed: boole
         </button>
       )}
 
-      <h1 className="truncate font-display text-lg font-extrabold sm:text-xl">{title}</h1>
+      <OrgSwitcher />
+      <h1 className="hidden truncate font-display text-lg font-extrabold xl:block">{title}</h1>
 
       <label className="relative ml-auto hidden w-full max-w-xs lg:block">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -129,6 +132,7 @@ export function Topbar({ collapsed, onExpand, onOpenMobile }: { collapsed: boole
                   <a href={config.websiteUrl} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium hover:bg-surface-2">
                     <Globe className="size-4 text-muted" /> Visit website
                   </a>
+                  <ThemeColorPicker />
                   <div className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium sm:hidden">
                     Theme <ThemeToggle />
                   </div>
@@ -148,5 +152,44 @@ export function Topbar({ collapsed, onExpand, onOpenMobile }: { collapsed: boole
         </div>
       </div>
     </header>
+  );
+}
+
+/** Personal theme colour. "Default" follows the organization's LMS Settings. */
+function ThemeColorPicker() {
+  const { session, setSession } = useSession();
+  const mine = session.user.themeColor ?? "";
+  const orgDefault = session.branding.themeColor || "blue";
+  const [busy, setBusy] = useState(false);
+  const pick = async (c: string) => {
+    if (busy || c === mine) return;
+    setBusy(true);
+    try {
+      setSession(await authApi.setThemeColor(c));
+    } catch {
+      // keep the current colour; the menu stays usable
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-xl px-3 py-2">
+      <div className="mb-2 flex items-center justify-between text-xs font-semibold text-muted">
+        Theme colour
+        <button onClick={() => pick("")} className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${mine === "" ? "bg-brand/12 text-brand" : "hover:text-fg"}`} title={`Use the organization default (${orgDefault})`}>
+          Default
+        </button>
+      </div>
+      <div className="flex gap-2" role="radiogroup" aria-label="Theme colour">
+        {THEME_COLORS.map((c) => {
+          const on = (mine || orgDefault) === c.key;
+          return (
+            <button key={c.key} role="radio" aria-checked={on} aria-label={c.label} title={c.label + (c.key === orgDefault ? " (organization default)" : "")} onClick={() => pick(c.key)} className={`grid size-7 place-items-center rounded-full ring-offset-2 ring-offset-surface transition-transform hover:scale-110 ${on ? "ring-2 ring-fg/40" : ""}`} style={{ background: c.swatch }}>
+              {on && <Check className="size-3.5 text-white" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

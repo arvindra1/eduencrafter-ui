@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, Mail, ShieldCheck } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { Divider, FormError, Input, PrimaryButton } from "@/components/auth/fields";
-import { ApiError, authApi } from "@/lib/auth-api";
+import { usePortal } from "@/components/auth/portal-context";
+import { ApiError, authApi, isSession, nextStepFor } from "@/lib/auth-api";
 import { isEmail, isPhone, normalizeId, otpContext } from "@/lib/otp-context";
-import { config } from "@/lib/config";
 
 /** Step 1 of 2: email/mobile + password. A correct password triggers an OTP; the session starts on /verify. */
 export function LoginForm() {
@@ -19,6 +19,8 @@ export function LoginForm() {
   const [errors, setErrors] = useState<{ identifier?: string; password?: string }>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
+  const portal = usePortal();
+  const otp = portal?.loginOtp ?? true;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,8 +35,16 @@ export function LoginForm() {
     setLoading(true);
     try {
       const res = await authApi.login(id, password);
-      otpContext.set({ identifier: id, purpose: "login", sentTo: res.sentTo, resendAfter: res.resendAfter, next: "/dashboard" });
-      router.push("/verify");
+      if ("otpRequired" in res && res.otpRequired) {
+        otpContext.set({ identifier: id, purpose: "login", sentTo: res.sentTo, resendAfter: res.resendAfter, next: "/dashboard" });
+        router.push("/verify");
+      } else if ("passwordChangeRequired" in res && res.passwordChangeRequired) {
+        // sign-in code is turned off: go straight to choosing a personal password
+        otpContext.set({ identifier: id, purpose: "login", sentTo: "", resendAfter: 0, next: "/dashboard", resetToken: res.resetToken });
+        router.push("/set-password");
+      } else {
+        router.push(isSession(res) ? nextStepFor(res) : "/dashboard");
+      }
     } catch (err) {
       const e2 = err as ApiError;
       if (e2.field === "password") setErrors({ password: e2.message });
@@ -46,7 +56,7 @@ export function LoginForm() {
 
   return (
     <div>
-      <AuthHeading eyebrow="Step 1 of 2 · Sign in" title={<>Log in to your <span className="text-gradient">portal</span></>} sub="Continue learning, track progress and access your labs." />
+      <AuthHeading eyebrow={otp ? "Step 1 of 2 · Sign in" : "Sign in"} title={<>Log in to your <span className="text-gradient">portal</span></>} sub="Continue learning, track progress and access your labs." />
 
       <form onSubmit={submit} noValidate className="space-y-4">
         <Input
@@ -74,10 +84,12 @@ export function LoginForm() {
           Keep me signed in on this device
         </label>
 
-        <div className="flex items-center gap-2.5 rounded-2xl bg-brand/8 px-4 py-3 text-xs text-muted">
-          <ShieldCheck className="size-4 shrink-0 text-brand" />
-          For your security, we&apos;ll send a 6-digit code to verify it&apos;s you.
-        </div>
+        {otp && (
+          <div className="flex items-center gap-2.5 rounded-2xl bg-brand/8 px-4 py-3 text-xs text-muted">
+            <ShieldCheck className="size-4 shrink-0 text-brand" />
+            For your security, we&apos;ll send a 6-digit code to verify it&apos;s you.
+          </div>
+        )}
 
         <FormError message={formError} />
 
@@ -86,18 +98,17 @@ export function LoginForm() {
         </PrimaryButton>
       </form>
 
-      <div className="my-6">
-        <Divider>New to EduEncrafters?</Divider>
-      </div>
-      <Link href="/signup" className="group flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface/70 py-3.5 text-sm font-bold transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
-        Create an account <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-      </Link>
-
-      {config.mockAuth && (
-        <p className="mt-6 rounded-xl border border-dashed border-accent/40 bg-accent/5 px-3 py-2 text-center text-xs text-muted">
-          Demo mode: any password with 8+ characters works, and the code is <b className="text-fg">123456</b>.
-        </p>
+      {portal?.allowSignup !== false && (
+        <>
+          <div className="my-6">
+            <Divider>New here?</Divider>
+          </div>
+          <Link href="/signup" className="group flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface/70 py-3.5 text-sm font-bold transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg">
+            Create an account <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+          </Link>
+        </>
       )}
+
     </div>
   );
 }

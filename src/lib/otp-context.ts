@@ -1,7 +1,7 @@
 import type { OtpPurpose } from "./auth-api";
 
-/** Carries the pending OTP step between screens without putting emails/phones in the URL. */
-export type OtpContext = { identifier: string; purpose: OtpPurpose; sentTo: string; resendAfter: number; next?: string };
+/** Carries the pending auth step between screens without putting emails/phones in the URL. */
+export type OtpContext = { identifier: string; purpose: OtpPurpose; sentTo: string; resendAfter: number; next?: string; resetToken?: string };
 
 const KEY = "ee_otp_ctx";
 

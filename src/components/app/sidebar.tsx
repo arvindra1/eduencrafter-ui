@@ -4,15 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronsLeft, Sparkles, X } from "lucide-react";
-import { navGroups } from "@/lib/nav";
-import { LogoMark, Wordmark } from "../logo";
-import { initials, useUser } from "./session";
+import { canSee, navGroups } from "@/lib/nav";
+import { BrandMark, BrandName } from "../branding";
+import { initials, useSession, useUser } from "./session";
 
 function NavLinks({ collapsed, onNavigate, layoutKey }: { collapsed: boolean; onNavigate?: () => void; layoutKey: string }) {
   const pathname = usePathname();
+  const { session } = useSession();
+  // show only what the user may open in the active organization
+  const groups = navGroups.map((g) => ({ ...g, items: g.items.filter((it) => canSee(it, session)) })).filter((g) => g.items.length > 0);
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4 [scrollbar-width:thin]">
-      {navGroups.map((g) => (
+      {groups.map((g) => (
         <div key={g.title}>
           <div className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted transition-opacity ${collapsed ? "opacity-0" : "opacity-100"}`}>{g.title}</div>
           <ul className="space-y-1">
@@ -68,6 +71,8 @@ function NavLinks({ collapsed, onNavigate, layoutKey }: { collapsed: boolean; on
 
 function UserCard({ collapsed }: { collapsed: boolean }) {
   const user = useUser();
+  const { session } = useSession();
+  const roleLabel = session.isSuperAdmin ? "Super Administrator" : session.activeOrg?.roles.map((r) => r.name).join(", ") || "Member";
   return (
     <div className="border-t border-line p-3">
       {!collapsed && (
@@ -84,7 +89,7 @@ function UserCard({ collapsed }: { collapsed: boolean }) {
         {!collapsed && (
           <div className="min-w-0">
             <div className="truncate text-sm font-bold">{user.name}</div>
-            <div className="truncate text-xs capitalize text-muted">{user.role === "student" ? "Learner" : user.role}</div>
+            <div className="truncate text-xs text-muted">{roleLabel}</div>
           </div>
         )}
       </div>
@@ -94,6 +99,8 @@ function UserCard({ collapsed }: { collapsed: boolean }) {
 
 /** Desktop: collapsible rail. Mobile: slide-in drawer. */
 export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: { collapsed: boolean; onToggle: () => void; mobileOpen: boolean; onMobileClose: () => void }) {
+  const { session } = useSession();
+  const b = session.branding;
   return (
     <>
       {/* desktop */}
@@ -104,9 +111,9 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: { co
         className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface lg:flex"
       >
         <div className={`flex h-16 items-center border-b border-line px-4 ${collapsed ? "justify-center" : "justify-between"}`}>
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <LogoMark className="size-10" />
-            {!collapsed && <Wordmark />}
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
+            <BrandMark branding={b} className="size-10" />
+            {!collapsed && <BrandName branding={b} />}
           </Link>
           {!collapsed && (
             <button onClick={onToggle} aria-label="Collapse sidebar" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg">
@@ -141,8 +148,8 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: { co
             >
               <div className="flex h-16 items-center justify-between border-b border-line px-4">
                 <Link href="/dashboard" onClick={onMobileClose} className="flex items-center gap-2">
-                  <LogoMark className="size-10" />
-                  <Wordmark />
+                  <BrandMark branding={b} className="size-10" />
+                  <BrandName branding={b} />
                 </Link>
                 <button onClick={onMobileClose} aria-label="Close menu" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg">
                   <X className="size-5" />
