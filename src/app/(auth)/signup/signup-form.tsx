@@ -7,7 +7,10 @@ import { LayoutGroup, motion } from "framer-motion";
 import { ArrowRight, Briefcase, GraduationCap, Lock, Mail, Phone, School, User } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { FormError, Input, PasswordStrength, PrimaryButton, passwordChecks } from "@/components/auth/fields";
-import { ApiError, authApi, type Role } from "@/lib/auth-api";
+import { ApiError, authApi } from "@/lib/auth-api";
+import { usePortal } from "@/components/auth/portal-context";
+
+type Role = "student" | "college" | "corporate";
 import { isEmail, isPhone, normalizeId, otpContext } from "@/lib/otp-context";
 import { config } from "@/lib/config";
 
@@ -21,7 +24,10 @@ type Errors = Partial<Record<"name" | "email" | "phone" | "password" | "confirm"
 
 export function SignupForm() {
   const router = useRouter();
-  const [role, setRole] = useState<Role>("student");
+  const portal = usePortal();
+  const allowed = roles.filter((r) => !portal || portal.signupTypes.includes(r.k));
+  const [picked, setRole] = useState<Role>("student");
+  const role = allowed.some((r) => r.k === picked) ? picked : (allowed[0]?.k ?? picked);
   const [f, setF] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -57,6 +63,16 @@ export function SignupForm() {
     }
   }
 
+  if (portal && !portal.allowSignup)
+    return (
+      <div>
+        <AuthHeading eyebrow="Sign-up closed" title={<>Accounts are created by <span className="text-gradient">administrators</span></>} sub="Self sign-up is turned off. Ask your organization's administrator to add you; you'll get an email with sign-in details." />
+        <Link href="/login" className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-gradient py-3.5 text-sm font-bold text-white">
+          Go to sign in <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+        </Link>
+      </div>
+    );
+
   return (
     <div>
       <AuthHeading eyebrow="Step 1 of 2 · Your details" title={<>Create your <span className="text-gradient">account</span></>} sub="Join EduEncrafters to access programs, labs and assessments." />
@@ -65,8 +81,8 @@ export function SignupForm() {
         <div>
           <div className="mb-1.5 text-xs font-semibold text-muted">I am joining as</div>
           <LayoutGroup>
-            <div className="grid grid-cols-3 gap-2">
-              {roles.map((r) => {
+            <div className={`grid gap-2 ${allowed.length === 3 ? "grid-cols-3" : allowed.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+              {allowed.map((r) => {
                 const on = role === r.k;
                 return (
                   <motion.button

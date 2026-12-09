@@ -214,3 +214,19 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Theme colour (LMS Settings default, personal choice overrides) ---------- */
+/* Blue is the built-in palette above; the others swap the brand tokens. */
+html[data-accent="cyan"] { --brand: #0891b2; --brand-2: #06b6d4; --glow: 8 145 178; }
+html.dark[data-accent="cyan"] { --brand: #22d3ee; --brand-2: #67e8f9; --glow: 34 211 238; }
+html[data-accent="green"] { --brand: #059669; --brand-2: #10b981; --glow: 5 150 105; }
+html.dark[data-accent="green"] { --brand: #34d399; --brand-2: #6ee7b7; --glow: 52 211 153; }
+html[data-accent="purple"] { --brand: #7c3aed; --brand-2: #a855f7; --glow: 124 58 237; }
+html.dark[data-accent="purple"] { --brand: #a78bfa; --brand-2: #c084fc; --glow: 167 139 250; }
+html[data-accent="orange"] { --brand: #ea580c; --brand-2: #f97316; --glow: 234 88 12; --accent: #0a63d4; --accent-2: #0ea5e9; --glow-accent: 10 99 212; }
+html.dark[data-accent="orange"] { --brand: #fb923c; --brand-2: #fdba74; --glow: 251 146 60; --accent: #4d8df7; --accent-2: #38bdf8; --glow-accent: 77 141 247; }
+
+@keyframes loadbar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}

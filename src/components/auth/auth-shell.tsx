@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue } from "framer-motion";
-import { ArrowLeft, BadgeCheck, FlaskConical, Layers, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, FlaskConical, Layers, LifeBuoy, Megaphone, ShieldCheck } from "lucide-react";
 import { Orbit } from "./orbit";
 import { ParticleField } from "../particle-field";
-import { Wordmark, LogoMark } from "../logo";
+import { BrandMark, BrandName, productName } from "../branding";
+import { PortalProvider, usePortal } from "./portal-context";
 import { ThemeToggle } from "../theme-toggle";
 import { config } from "@/lib/config";
 import { domains } from "@/data/domains";
@@ -15,6 +16,17 @@ const lines = ["Learn with live labs.", "Build real projects.", "Grow your caree
 
 /** Split-screen layout for every auth screen: animated brand panel on the left, form on the right. */
 export function AuthShell({ children }: { children: React.ReactNode }) {
+  return (
+    <PortalProvider>
+      <Shell>{children}</Shell>
+    </PortalProvider>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const portal = usePortal();
+  const b = portal?.branding;
+  const custom = !!b && !!(b.namePart1 || b.namePart2);
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setI((v) => (v + 1) % lines.length), 2600);
@@ -47,8 +59,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
         <div className="relative flex items-center justify-between p-8">
           <a href={config.websiteUrl} className="flex items-center gap-2">
-            <LogoMark className="size-11" />
-            <Wordmark tagline />
+            <BrandMark branding={b} className="size-11" />
+            <BrandName branding={b} tagline />
           </a>
           <a href={config.websiteUrl} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/70 px-3.5 py-2 text-xs font-semibold text-muted backdrop-blur hover:text-fg">
             <ArrowLeft className="size-3.5" /> Back to website
@@ -62,7 +74,16 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
           <div className="mt-12 text-center">
             <div className="font-display text-3xl font-extrabold tracking-tight xl:text-4xl">
-              <span className="text-gradient">EduEncrafters</span> <span className="text-accent-gradient">Portal</span>
+              {custom ? (
+                <>
+                  {b!.namePart1 && <span>{b!.namePart1}</span>}
+                  {b!.namePart2 && <span className="text-gradient">{b!.namePart2}</span>}
+                </>
+              ) : (
+                <>
+                  <span className="text-gradient">EduEncrafters</span> <span className="text-accent-gradient">Portal</span>
+                </>
+              )}
             </div>
             <div className="relative mx-auto mt-3 h-8 overflow-hidden font-display text-lg font-semibold text-muted">
               <AnimatePresence mode="popLayout">
@@ -113,14 +134,20 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
         <header className="relative flex items-center justify-between p-5 sm:p-8">
           <a href={config.websiteUrl} className="flex items-center gap-2 lg:invisible">
-            <LogoMark className="size-10" />
-            <Wordmark />
+            <BrandMark branding={b} className="size-10" />
+            <BrandName branding={b} />
           </a>
           <ThemeToggle />
         </header>
 
         <div className="relative flex flex-1 items-center justify-center px-5 pb-10 sm:px-8">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="w-full max-w-[440px]">
+            {portal?.announcement && (
+              <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm">
+                <Megaphone className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span>{portal.announcement}</span>
+              </div>
+            )}
             {children}
           </motion.div>
         </div>
@@ -129,7 +156,15 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-emerald-500" /> Secured with OTP verification</span>
           <a href={`${config.websiteUrl}/privacy`} className="hover:text-fg">Privacy</a>
           <a href={`${config.websiteUrl}/terms`} className="hover:text-fg">Terms</a>
-          <Link href="/login" className="hover:text-fg">© {2026} EduEncrafters</Link>
+          {(portal?.supportEmail || portal?.supportPhone) && (
+            <span className="flex items-center gap-1.5">
+              <LifeBuoy className="size-3.5" /> Help:
+              {portal.supportEmail && <a href={`mailto:${portal.supportEmail}`} className="hover:text-fg">{portal.supportEmail}</a>}
+              {portal.supportEmail && portal.supportPhone && "·"}
+              {portal.supportPhone && <a href={`tel:${portal.supportPhone.replace(/\s/g, "")}`} className="hover:text-fg">{portal.supportPhone}</a>}
+            </span>
+          )}
+          <Link href="/login" className="hover:text-fg">© {2026} {productName(b)}</Link>
         </footer>
       </main>
     </div>
