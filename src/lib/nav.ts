@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  CreditCard,
   FlaskConical,
   Globe2,
   LayoutDashboard,
@@ -36,17 +37,18 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
     title: "Learn",
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { label: "My Courses", href: "/courses", icon: BookOpen },
-      { label: "Live Classes", href: "/live-classes", icon: Radio, badge: "Live" },
+      { label: "Courses", href: "/courses", icon: BookOpen },
+      { label: "Live Classes & Chat", href: "/live-classes", icon: Radio, badge: "Live" },
       { label: "Labs", href: "/labs", icon: FlaskConical },
     ],
   },
   {
     title: "Progress",
     items: [
-      { label: "Assessments", href: "/assessments", icon: ClipboardCheck },
+      { label: "Assessments & Exams", href: "/assessments", icon: ClipboardCheck },
       { label: "Certificates", href: "/certificates", icon: Award },
       { label: "Schedule", href: "/schedule", icon: CalendarDays },
+      { label: "Payments", href: "/payments", icon: CreditCard },
     ],
   },
   {

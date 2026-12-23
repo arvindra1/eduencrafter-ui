@@ -2,17 +2,22 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { Briefcase, Globe2, GraduationCap, Megaphone, Palette, Save, School, UserPlus } from "lucide-react";
+import { ArrowRightLeft, Briefcase, Globe2, GraduationCap, LayoutTemplate, ListTree, Megaphone, Paintbrush, Palette, Save, School, UserPlus } from "lucide-react";
 import { adminApi, type PortalSettings as Portal } from "@/lib/admin-api";
 import { ApiError } from "@/lib/auth-api";
 import { Button, Card, Field, inputCls, Loading, Notice, PageHeader, Tabs, Toggle, type TabDef } from "../kit";
 import { useTab } from "../organization/organization-page";
 import { BrandingEditor } from "./branding-editor";
+import { CmsNavigationTab, CmsPagesTab, CmsRedirectsAssetsTab, CmsThemeTab } from "./portal-cms-tabs";
 
 const tabs: TabDef[] = [
   { key: "access", label: "Sign-up & access", icon: UserPlus },
   { key: "signin", label: "Sign-in screen", icon: Megaphone },
   { key: "branding", label: "Branding", icon: Palette },
+  { key: "cms-theme", label: "Website & Theme", icon: Paintbrush },
+  { key: "cms-nav", label: "Navigation", icon: ListTree },
+  { key: "cms-pages", label: "Pages & Builder", icon: LayoutTemplate },
+  { key: "cms-assets", label: "Redirects & Assets", icon: ArrowRightLeft },
 ];
 
 const types = [
@@ -157,6 +162,11 @@ function PortalTabs({ portal, publicOrg, onSaved }: { portal: Portal; publicOrg:
           <BrandingEditor orgId={publicOrg.id} orgName="the platform" />
         </div>
       )}
+
+      {tab === "cms-theme" && <CmsThemeTab />}
+      {tab === "cms-nav" && <CmsNavigationTab />}
+      {tab === "cms-pages" && <CmsPagesTab />}
+      {tab === "cms-assets" && <CmsRedirectsAssetsTab />}
     </>
   );
 }
